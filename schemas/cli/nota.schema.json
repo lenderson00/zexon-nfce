@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://github.com/lenderson00/zexon-nfce/schemas/cli/nota.schema.json",
+  "$id": "https://github.com/lenderson00/Zexon.nf/schemas/cli/nota.schema.json",
   "title": "Venda para NFC-e (arquivo da CLI `nfce`)",
   "description": "Uma venda a consumidor. Emitente, série, UF e certificado vêm do nfce.config.json — não os repita aqui. Valores em reais.",
   "type": "object",

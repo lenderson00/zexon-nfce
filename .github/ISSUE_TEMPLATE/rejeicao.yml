@@ -1,0 +1,29 @@
+name: Rejeição da SEFAZ
+description: A SEFAZ rejeitou uma nota que a biblioteca montou (e a validação não pegou)
+labels: [sefaz]
+body:
+  - type: markdown
+    attributes:
+      value: "**Não cole** certificado, senha, CSC ou XML com dados reais. Anonimize documentos, nomes e endereços."
+  - type: input
+    id: versao
+    attributes: { label: Versão do @zexon/nfce, placeholder: "0.7.0" }
+    validations: { required: true }
+  - type: dropdown
+    id: modelo
+    attributes: { label: Documento, options: ["NFC-e (65)", "NF-e (55)"] }
+    validations: { required: true }
+  - type: input
+    id: uf
+    attributes: { label: UF e ambiente, placeholder: "PA, homologação" }
+    validations: { required: true }
+  - type: input
+    id: cstat
+    attributes: { label: cStat e xMotivo, placeholder: "539 Rejeição: Duplicidade de NF-e com diferença na Chave de Acesso" }
+    validations: { required: true }
+  - type: textarea
+    id: xml
+    attributes: { label: Trecho do XML (anonimizado), render: xml }
+  - type: textarea
+    id: contexto
+    attributes: { label: Contexto, description: "Regime tributário, tipo de operação, o que já tentou." }

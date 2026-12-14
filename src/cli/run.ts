@@ -157,7 +157,7 @@ function cmdInit(ctx: Contexto, f: Flags): ResultadoRun {
   if (existsSync(caminho) && !f.forcar) throw new CliErro(SAIDA.USO, 'CONFIG_EXISTE', `${caminho} já existe. Use --forcar para sobrescrever.`);
   const crt = Number(f.crt ?? 1);
   const config = {
-    $schema: 'https://github.com/lenderson00/zexon-nfce/schemas/cli/config.schema.json',
+    $schema: 'https://github.com/lenderson00/Zexon.nf/schemas/cli/config.schema.json',
     uf: (f.uf ?? '').toUpperCase(), ambiente: f.ambiente === 'producao' ? 'producao' : 'homologacao', serie: inteiro(f.serie, 'serie') ?? 1,
     emitente: {
       cnpj: fmt.onlyDigits(f.cnpj ?? ''), razaoSocial: f['razao-social'] ?? '', inscricaoEstadual: f.ie ?? '', regimeTributario: crt,
@@ -460,7 +460,7 @@ function cmdExemplo(pos: string[]): ResultadoRun {
   const qual = pos[0] ?? 'simples';
   const e = EXEMPLOS[qual];
   if (!e) throw new CliErro(SAIDA.USO, 'USO', `Exemplos: ${Object.keys(EXEMPLOS).join(', ')}.`);
-  return { codigo: SAIDA.OK, saida: { $schema: 'https://github.com/lenderson00/zexon-nfce/schemas/cli/nota.schema.json', ...e.nota } };
+  return { codigo: SAIDA.OK, saida: { $schema: 'https://github.com/lenderson00/Zexon.nf/schemas/cli/nota.schema.json', ...e.nota } };
 }
 
 /**

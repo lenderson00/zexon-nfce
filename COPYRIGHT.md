@@ -2,7 +2,7 @@
 
 Copyright (C) 2026 Lenderson Macedo. Todos os direitos reservados, exceto os concedidos pelas licenças abaixo.
 
-O **zexon-nfce** é distribuído em **licenciamento duplo**: você escolhe uma das duas licenças.
+O **Zexon.nf** é distribuído em **licenciamento duplo**: você escolhe uma das duas licenças.
 
 ## 1. GNU Affero General Public License v3.0 (AGPL-3.0-only)
 
@@ -14,15 +14,15 @@ Texto integral em [`LICENSE`](LICENSE). Em resumo (o texto da licença prevalece
 
 ## 2. Licença comercial
 
-Para usar o zexon-nfce em software proprietário **sem** as obrigações da AGPL-3.0 (não abrir o código-fonte da sua aplicação), é necessário adquirir uma licença comercial do titular.
+Para usar o Zexon.nf em software proprietário **sem** as obrigações da AGPL-3.0 (não abrir o código-fonte da sua aplicação), é necessário adquirir uma licença comercial do titular.
 
 A licença comercial pode incluir, conforme negociado: uso em produto fechado, suporte, atualizações das notas técnicas e garantia.
 
-Contato: abra uma issue no repositório [github.com/lenderson00/zexon-nfce](https://github.com/lenderson00/zexon-nfce) com o título "Licença comercial".
+Contato: abra uma issue no repositório [github.com/lenderson00/Zexon.nf](https://github.com/lenderson00/Zexon.nf) com o título "Licença comercial".
 
 ## Contribuições
 
-Para manter o licenciamento duplo, contribuições externas só são aceitas mediante concordância com a cessão ou licenciamento dos direitos ao titular (CLA), a ser apresentada no pull request.
+Para manter o licenciamento duplo, contribuições externas só são aceitas mediante concordância com a cessão ou licenciamento dos direitos ao titular (CLA), descrita em [`CLA.md`](CLA.md), declarada no pull request.
 
 ## Versões anteriores
 
