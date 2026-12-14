@@ -1,0 +1,28 @@
+name: Erro na biblioteca
+description: Algo não funciona como documentado
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: "**Não cole** certificado, senha, CSC ou XML com dados reais. Anonimize documentos, nomes e endereços."
+  - type: input
+    id: versao
+    attributes: { label: Versão do @zexon/nfce, placeholder: "0.7.0" }
+    validations: { required: true }
+  - type: dropdown
+    id: modelo
+    attributes: { label: Documento, options: ["NFC-e (65)", "NF-e (55)", "Ambos / não se aplica"] }
+    validations: { required: true }
+  - type: input
+    id: uf
+    attributes: { label: UF e ambiente, placeholder: "SP, homologação" }
+  - type: textarea
+    id: descricao
+    attributes: { label: O que aconteceu, description: "E o que você esperava que acontecesse." }
+    validations: { required: true }
+  - type: textarea
+    id: reproduzir
+    attributes: { label: Como reproduzir, description: "Código mínimo ou nota (anonimizada).", render: ts }
+  - type: textarea
+    id: erro
+    attributes: { label: Erro / saída, render: text }

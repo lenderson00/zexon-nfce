@@ -1,4 +1,13 @@
-# @zexon/nfce
+# Zexon.nf
+
+[![CI](https://github.com/lenderson00/Zexon.nf/actions/workflows/ci.yml/badge.svg)](https://github.com/lenderson00/Zexon.nf/actions/workflows/ci.yml)
+[![npm](https://img.shields.io/npm/v/@zexon/nfce)](https://www.npmjs.com/package/@zexon/nfce)
+[![Licença: AGPL-3.0 ou comercial](https://img.shields.io/badge/licen%C3%A7a-AGPL--3.0%20%7C%20comercial-blue)](COPYRIGHT.md)
+[![Node](https://img.shields.io/node/v/@zexon/nfce)](package.json)
+[![PRs bem-vindos](https://img.shields.io/badge/PRs-bem--vindos-brightgreen)](CONTRIBUTING.md)
+
+Projeto de código aberto para documentos fiscais eletrônicos no Brasil, publicado no npm como **`@zexon/nfce`**.
+
 
 Biblioteca TypeScript/Node.js para operar a **NFC-e — Nota Fiscal de Consumidor Eletrônica (modelo 65, leiaute 4.00)** no dia a dia do varejo: emitir, consultar, cancelar, inutilizar, trabalhar em contingência offline e imprimir o DANFCE.
 
@@ -40,6 +49,7 @@ if (r.status === 'autorizada') await imprimir(await nfce.danfcePdf(r.xmlAutoriza
 - [Arquitetura](#arquitetura)
 - [Desenvolvimento](#desenvolvimento)
 - [Fontes oficiais](#fontes-oficiais)
+- [Contribuindo](#contribuindo)
 
 ---
 
@@ -923,6 +933,18 @@ Portal Nacional da NF-e (nfe.fazenda.gov.br):
 - Tabela de Classificação Tributária do IBS e CBS (IT 2025.002 v1.71) e Tabela de Alíquotas da CBS
 - Esquemas XML: ver [`schemas/README.md`](schemas/README.md)
 - Tabelas de URLs por UF: projeto nfephp-org/sped-nfe (conferir no nfce.encat.org)
+
+## Contribuindo
+
+O Zexon.nf é código aberto e cresce com quem usa no dia a dia. Algumas formas de ajudar:
+
+- **Confirme a homologação na sua UF** (NFC-e ou NF-e): é o que mais falta hoje. Abra uma issue contando o que funcionou.
+- **Relate rejeições da SEFAZ** que a validação deveria ter pegado, com o XML anonimizado.
+- **Pegue um item do [ROADMAP](ROADMAP.md)**: DIFAL, CST 51/70, FCP, EPEC, manifestação do destinatário, NFS-e nacional…
+
+Antes de abrir um PR, leia o [guia de contribuição](CONTRIBUTING.md) e o [CLA](CLA.md). Vulnerabilidades vão pelo canal privado da [política de segurança](SECURITY.md), nunca por issue. Todos os espaços do projeto seguem o [código de conduta](CODE_OF_CONDUCT.md).
+
+**Nunca publique** certificado, senha, CSC ou XML com dados reais de clientes em issues, PRs ou exemplos.
 
 ## Licença
 

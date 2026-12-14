@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://github.com/lenderson00/zexon-nfce/schemas/cli/config.schema.json",
+  "$id": "https://github.com/lenderson00/Zexon.nf/schemas/cli/config.schema.json",
   "title": "Configuração da CLI `nfce` (nfce.config.json)",
   "description": "Dados do emitente e do ambiente. NUNCA coloque senha do certificado ou CSC aqui: informe o NOME da variável de ambiente.",
   "type": "object",

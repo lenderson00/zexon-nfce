@@ -1,0 +1,17 @@
+name: Sugestão / nova funcionalidade
+description: Algo que falta (ver também o ROADMAP.md)
+labels: [melhoria]
+body:
+  - type: textarea
+    id: problema
+    attributes: { label: "Qual problema isto resolve?", description: "Ex.: preciso emitir NF-e interestadual para consumidor final (DIFAL)." }
+    validations: { required: true }
+  - type: textarea
+    id: proposta
+    attributes: { label: Proposta, description: "Como imagina a API. Cite NT / MOC, se houver." }
+  - type: checkboxes
+    id: ajuda
+    attributes:
+      label: Contribuição
+      options:
+        - label: Posso ajudar a implementar (e concordo com o CLA.md)

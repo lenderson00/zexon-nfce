@@ -88,11 +88,11 @@
   "author": "Lenderson Macedo",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/lenderson00/zexon-nfce.git"
+    "url": "git+https://github.com/lenderson00/Zexon.nf.git"
   },
-  "homepage": "https://github.com/lenderson00/zexon-nfce#readme",
+  "homepage": "https://github.com/lenderson00/Zexon.nf#readme",
   "bugs": {
-    "url": "https://github.com/lenderson00/zexon-nfce/issues"
+    "url": "https://github.com/lenderson00/Zexon.nf/issues"
   },
   "publishConfig": {
     "access": "public"
