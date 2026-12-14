@@ -32,3 +32,18 @@ export type { Numerador, ChaveSequencia } from './numerador/index.js';
 export { PostgresRegistro, PostgresNumerador, criarTabelas, sqlMigracao } from './postgres/index.js';
 export type { ExecutorSql, OpcoesPostgres } from './postgres/index.js';
 export { paraUnidades, reaisParaCentavos, centavosParaReais, centavosParaXml, valorDoItem, aplicarAliquota } from './util/dinheiro.js';
+
+// ───────── NF-e (modelo 55) ─────────
+export { NfeClient, CONDICAO_USO_CCE } from './nfe/NfeClient.js';
+export type { NfeClientConfig, OpcoesEmissaoNfe, ResultadoEmissaoNfe, ResultadoConsultaNfe, ResultadoEventoNfe, StatusEmissaoNfe } from './nfe/NfeClient.js';
+export type * from './nfe/tipos.js';
+export { montarNfe, indicadorIE, destinoOperacao, FINALIDADE } from './nfe/xml.js';
+export type { NfeMontada, TotaisNfe, TpEmisNfe, BuildContextNfe } from './nfe/xml.js';
+export { validarNotaNfe, NFE_LIMITE_ITENS } from './nfe/validacao.js';
+export { resolverEndpointsNfe, SVC_UF, TPEMIS_SVC, ENDPOINTS_NFE_GERADOS_EM } from './nfe/endpoints.js';
+export type { EndpointsNfe, EndpointsNfeOverride, ServicoNfe, Svc } from './nfe/endpoints.js';
+export { gerarDanfePdf, extrairDadosDanfe } from './nfe/danfe.js';
+export type { DanfeOpcoes, DadosDanfe } from './nfe/danfe.js';
+export { TIPO_CANCELAMENTO, TIPO_CARTA_CORRECAO } from './events/index.js';
+export { modeloDaNota } from './registro/index.js';
+export type { ModeloDocumento } from './registro/index.js';

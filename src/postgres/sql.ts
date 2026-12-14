@@ -65,8 +65,12 @@ ALTER TABLE ${nota} ADD COLUMN IF NOT EXISTS protocolo_cancelamento text;
 ALTER TABLE ${nota} ADD COLUMN IF NOT EXISTS cancelada_em timestamptz;
 
 CREATE UNIQUE INDEX IF NOT EXISTS nfce_nota_referencia_uk ON ${nota} (cnpj, ambiente, referencia) WHERE referencia IS NOT NULL;
--- Um número só pode ter uma nota que o ocupe (rejeitadas e descartadas não ocupam o número).
-CREATE UNIQUE INDEX IF NOT EXISTS nfce_nota_numero_uk ON ${nota} (cnpj, ambiente, serie, numero) WHERE situacao NOT IN ('rejeitada', 'descartada');
+-- Um número só pode ter uma nota que o ocupe (rejeitadas e descartadas não ocupam o número): ver nfce_nota_modelo_numero_uk.
+
+-- v0.7: NF-e (modelo 55) no mesmo registro, e a unicidade do número passa a considerar o modelo.
+ALTER TABLE ${nota} ADD COLUMN IF NOT EXISTS modelo smallint NOT NULL DEFAULT 65;
+DROP INDEX IF EXISTS ${o.schema ? `${ident(o.schema)}.` : ''}nfce_nota_numero_uk;
+CREATE UNIQUE INDEX IF NOT EXISTS nfce_nota_modelo_numero_uk ON ${nota} (cnpj, ambiente, modelo, serie, numero) WHERE situacao NOT IN ('rejeitada', 'descartada');
 
 CREATE TABLE IF NOT EXISTS ${inut} (
   cnpj       varchar(14) NOT NULL,
@@ -78,8 +82,11 @@ CREATE TABLE IF NOT EXISTS ${inut} (
   criada_em  timestamptz NOT NULL DEFAULT now(),
   PRIMARY KEY (cnpj, ambiente, serie, inicio)
 );
+ALTER TABLE ${inut} ADD COLUMN IF NOT EXISTS modelo smallint NOT NULL DEFAULT 65;
+ALTER TABLE ${inut} DROP CONSTRAINT IF EXISTS nfce_inutilizacao_pkey, ADD CONSTRAINT nfce_inutilizacao_pkey PRIMARY KEY (cnpj, ambiente, modelo, serie, inicio);
 CREATE INDEX IF NOT EXISTS nfce_nota_situacao_idx ON ${nota} (situacao, criada_em);
 CREATE INDEX IF NOT EXISTS nfce_nota_numero_idx ON ${nota} (cnpj, ambiente, serie, numero);
+CREATE INDEX IF NOT EXISTS nfce_nota_modelo_idx ON ${nota} (modelo, situacao, criada_em);
 `;
 }
 

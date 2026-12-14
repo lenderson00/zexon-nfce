@@ -7,8 +7,9 @@ import { join } from 'node:path';
  * - pendentes: assinadas e ainda sem resposta definitiva da SEFAZ
  * - substituidas: notas online que deram lugar a uma de contingência (guardadas para conferência)
  * - epec: evento prévio de emissão em contingência (procEventoNFe) registrado na SEFAZ-SP
+ * - correcoes: cartas de correção da NF-e (procEventoNFe 110110), nome `<chave>-<sequência>`
  */
-export type TipoDocumento = 'autorizadas' | 'cancelamentos' | 'inutilizacoes' | 'contingencia' | 'rejeitadas' | 'pendentes' | 'substituidas' | 'epec';
+export type TipoDocumento = 'autorizadas' | 'cancelamentos' | 'inutilizacoes' | 'contingencia' | 'rejeitadas' | 'pendentes' | 'substituidas' | 'epec' | 'correcoes';
 
 /** Interface de persistência de XMLs. Implemente para S3, banco, etc. */
 export interface Storage {

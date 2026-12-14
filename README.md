@@ -2,6 +2,8 @@
 
 Biblioteca TypeScript/Node.js para operar a **NFC-e — Nota Fiscal de Consumidor Eletrônica (modelo 65, leiaute 4.00)** no dia a dia do varejo: emitir, consultar, cancelar, inutilizar, trabalhar em contingência offline e imprimir o DANFCE.
 
+Desde a v0.7 também emite **NF-e (modelo 55)**: destinatário completo, transporte, cobrança, ICMS-ST, IPI, devolução, carta de correção, contingência SVC e DANFE A4. Ver [NF-e (modelo 55)](#nf-e-modelo-55).
+
 ```ts
 const r = await nfce.emitir(nota);
 if (r.status === 'autorizada') await imprimir(await nfce.danfcePdf(r.xmlAutorizado!));
@@ -14,6 +16,7 @@ if (r.status === 'autorizada') await imprimir(await nfce.danfcePdf(r.xmlAutoriza
 ## Sumário
 
 - [Situação do projeto](#situação-do-projeto)
+- [Mudanças na v0.7](#mudanças-na-v07)
 - [Mudanças na v0.6](#mudanças-na-v06)
 - [Mudanças na v0.5](#mudanças-na-v05)
 - [Mudanças na v0.4](#mudanças-na-v04)
@@ -24,6 +27,7 @@ if (r.status === 'autorizada') await imprimir(await nfce.danfcePdf(r.xmlAutoriza
 - [Montando a nota](#montando-a-nota)
 - [Rotina diária (API)](#rotina-diária-api)
 - [Reforma tributária (IBS/CBS)](#reforma-tributária-ibscbs)
+- [NF-e (modelo 55)](#nf-e-modelo-55)
 - [Contingência offline](#contingência-offline)
 - [DANFCE](#danfce)
 - [Armazenamento dos XMLs](#armazenamento-dos-xmls)
@@ -41,7 +45,7 @@ if (r.status === 'autorizada') await imprimir(await nfce.danfcePdf(r.xmlAutoriza
 
 ## Situação do projeto
 
-> **Versão 0.6 — pronta para homologação (Simples Nacional e Regime Normal com IBS/CBS), incluindo o Pará (SVRS).**
+> **Versão 0.7 — NFC-e pronta para homologação (Simples Nacional e Regime Normal com IBS/CBS), incluindo o Pará (SVRS); NF-e (modelo 55) nova, a validar na homologação.**
 > Ainda não testada contra uma SEFAZ real; os testes usam uma SEFAZ simulada e os XSDs oficiais.
 
 | Tema | Situação |
@@ -61,6 +65,22 @@ if (r.status === 'autorizada') await imprimir(await nfce.danfcePdf(r.xmlAutoriza
 | IBS/CBS: diferimento, crédito presumido, monofásico (combustíveis), compras governamentais | ❌ Fora do escopo (raros ou proibidos em NFC-e) |
 | ICMS-ST (CST 10/30/70), IPI, ISSQN, Imposto Seletivo | ❌ Fora do escopo |
 | URLs das 27 UFs (serviços, QR Code, consulta) | ✅ Tabela embutida (fonte: sped-nfe) — confira no nfce.encat.org antes de produção |
+| **NF-e (modelo 55)**: emissão, consulta, cancelamento, CC-e, inutilização, status | ✅ Implementado (v0.7) — validar na homologação da sua UF |
+| NF-e: ICMS-ST (CST 10, CSOSN 201/202/203), IPI, transporte, cobrança, devolução/NFref, exportação | ✅ Implementado |
+| NF-e: contingência SVC-AN / SVC-RS (tpEmis 6/7), manual ou automática | ✅ Implementado |
+| NF-e: DANFE A4 retrato (PDF, várias folhas) | ✅ Implementado |
+| NF-e: DIFAL (ICMSUFDest), CST 20/30/51/70, ICMS desonerado, FCP, DI/importação, EPEC/FS-DA, manifestação do destinatário | ❌ Fora do escopo por enquanto |
+| NF-e na CLI `nfce` | ❌ Por enquanto só pela API |
+
+## Mudanças na v0.7
+
+- **NF-e (modelo 55)** no mesmo pacote: `NfeClient`, `montarNfe`, `validarNotaNfe`, `gerarDanfePdf` (DANFE A4) e tabela de webservices da NF-e das 27 UFs, com SVC-AN/SVC-RS. Ver [NF-e (modelo 55)](#nf-e-modelo-55).
+- **Registro e numeração por modelo.** NF-e e NFC-e com a mesma série e número agora convivem. `RegistroNota.modelo`, `FiltroPendentes.modelo`, `Inutilizacao.modelo` e o 5º parâmetro de `buscarPorNumero` (padrão 65). `ChaveSequencia.modelo` aceita 55.
+  - **Postgres:** rode `criarTabelas()` de novo (migração idempotente: coluna `modelo` em `nfce_nota` e `nfce_inutilizacao`, índice único do número passa a incluir o modelo).
+  - **Registro próprio:** considere o modelo na unicidade do número e aceite o filtro `modelo` em `pendentes` (o modelo também está nas posições 21–22 da chave; ver `modeloDaNota`).
+- `NfceClient.processarPendentes` e `contingencia.pendentes()` ignoram notas de outro modelo guardadas no mesmo `storage`.
+- Uma `referencia` já usada por uma nota de outro modelo é recusada (em vez de devolver a nota errada).
+- Novos: `TIPO_CARTA_CORRECAO`, `LoteEmProcessamentoError`, tipo de storage `correcoes`. Quem implementou `Storage` próprio precisa aceitar esse tipo.
 
 ## Mudanças na v0.6
 
@@ -350,6 +370,113 @@ new NfceClient({ /* ... */ ibsCbsPadrao: { cClassTrib: '000001' } }); // tributa
 > O DANFCE ainda não exibe IBS/CBS: a NT informa que o novo leiaute do DANFE está "em estudo".
 
 ---
+
+## NF-e (modelo 55)
+
+O `NfeClient` usa a mesma base da NFC-e (assinatura, SOAP, `storage`, `registro`, `numerador`, erros), com o que a NF-e tem de diferente:
+
+| | NFC-e (`NfceClient`) | NF-e (`NfeClient`) |
+|---|---|---|
+| Destinatário | opcional | obrigatório, com endereço e indicador de IE |
+| Operação | interna, consumidor final | interna, interestadual ou exterior (`idDest` calculado pela UF do destinatário); saída ou entrada |
+| Tributos | ICMS, PIS/COFINS, IBS/CBS | e também ICMS-ST (CST 10, CSOSN 201/202/203) e IPI |
+| Outros grupos | — | transporte, cobrança (fatura/duplicatas), notas referenciadas, pedido de compra, intermediador |
+| Contingência | offline (tpEmis 9), EPEC em SP | SVC-AN / SVC-RS (tpEmis 6/7) |
+| Eventos | cancelamento, cancelamento por substituição | cancelamento, **carta de correção** |
+| Impressão | DANFCE 80 mm + QR Code | **DANFE A4** retrato com código de barras |
+
+### Emitir
+
+```ts
+import { readFileSync } from 'node:fs';
+import { NfeClient, FileStorage, FileRegistro, FileNumerador, type NotaNfe } from '@zexon/nfce';
+
+const nfe = new NfeClient({
+  uf: 'SP',
+  ambiente: 'homologacao',
+  certificado: { pfx: readFileSync('./certificado.pfx'), senha: process.env.CERT_SENHA! },
+  storage: new FileStorage('./dados/xml'),
+  registro: new FileRegistro('./dados'),
+  numerador: new FileNumerador('./dados'),        // sequência própria do modelo 55
+  contingenciaAutomatica: true,                    // SEFAZ certamente fora → reemite na SVC com o mesmo número
+});
+
+const nota: NotaNfe = {
+  emitente,                                         // o mesmo objeto da NFC-e
+  serie: 1,
+  naturezaOperacao: 'VENDA DE MERCADORIA',
+  destinatario: {
+    cnpj: '11444777000161', nome: 'CLIENTE LTDA', inscricaoEstadual: '114814878119', // com IE ⇒ contribuinte (indIEDest 1)
+    endereco: { logradouro: 'AV CLIENTE', numero: '200', bairro: 'JARDIM', codigoMunicipio: 3509502, municipio: 'CAMPINAS', uf: 'SP', cep: '13010000' },
+  },
+  itens: [
+    { codigo: '001', descricao: 'PRODUTO A', ncm: '21069090', cfop: '5102', unidade: 'UN', quantidade: 10, valorUnitario: 12.5,
+      icms: { csosn: '102', origem: 0 }, pedido: { numero: 'PC-123', item: 1 } },
+    { codigo: '002', descricao: 'BEBIDA (ST)', ncm: '22021000', cfop: '5405', unidade: 'CX', quantidade: 2, valorUnitario: 50,
+      icms: { csosn: '202', origem: 0, st: { mva: 40, aliquota: 18, aliquotaIcmsProprio: 18 } } },
+  ],
+  transporte: { modalidadeFrete: 0, volumes: [{ quantidade: 3, especie: 'CAIXA', pesoBruto: 13.2 }] },
+  cobranca: { fatura: { valorOriginal: 232.2 }, duplicatas: [{ vencimento: '2026-12-20', valor: 116.1 }, { vencimento: '2027-01-20', valor: 116.1 }] },
+  pagamentos: [{ tipo: 'boleto', valor: 232.2, aPrazo: true }],   // omitido ⇒ "sem pagamento" (tPag 90)
+};
+
+const r = await nfe.emitir(nota, { referencia: 'PEDIDO-123' });
+if (r.status === 'autorizada') {
+  // r.xmlAutorizado (nfeProc) vai para o destinatário junto com o DANFE
+  const pdf = await nfe.danfePdf(r.xmlAutorizado!);
+}
+```
+
+Regras aplicadas antes do envio (`validarNotaNfe`, todos os erros de uma vez): destinatário com um único documento e endereço completo, IE obrigatória quando `indicadorIE` é 1, **CFOP coerente** com a operação (5xxx interna, 6xxx interestadual, 7xxx exterior; 1/2/3xxx nas entradas), nota referenciada em devolução/complementar, "sem pagamento" em devolução/ajuste, pagamentos ≥ total (com IPI e ST), IBS/CBS no Regime Normal.
+
+Padrões: `tipo: 'saida'`, `finalidade: 'normal'`, `indicadorPresenca: 9` (não presencial, com `indIntermed=0`), `consumidorFinal` = destinatário não contribuinte, `modalidadeFrete: 9`. Em homologação o nome do destinatário vira o texto exigido pela SEFAZ.
+
+### ICMS-ST e IPI
+
+- ST é calculado como `(base do item + IPI) × (1 + MVA) × (1 − redução)`, alíquota do ST menos o ICMS próprio (CST 10: o do item; CSOSN 201/202: `aliquotaIcmsProprio`). Para usar valores prontos, informe `st.baseCalculo` e `st.valor`.
+- IPI: `ipi: { cst: '50', aliquota: 10 }` (tributado) ou `ipi: { cst: '53' }` (não tributado); `enquadramento` (cEnq) padrão 999.
+- `vNF = produtos − descontos + ST + frete + seguro + outras + IPI`.
+
+### Devolução, entrada e exportação
+
+```ts
+await nfe.emitir({
+  ...nota, naturezaOperacao: 'DEVOLUCAO DE VENDA', tipo: 'entrada', finalidade: 'devolucao',
+  referenciadas: [chaveDaNotaOriginal], pagamentos: undefined,          // tPag 90
+  itens: [{ ...item, cfop: '1202' }],
+});
+// Exterior: destinatario.idEstrangeiro + endereco { uf: 'EX', codigoPais: 639, pais: 'ARGENTINA', ... } e CFOP 7xxx.
+```
+
+### Rotina
+
+| Método | O que faz |
+|---|---|
+| `emitir(nota, { referencia?, svc?, motivoContingencia? })` | Grava antes de enviar, envia (síncrono por padrão; `envioSincrono: false` usa lote + recibo), repete falhas temporárias e consulta a chave em caso de dúvida |
+| `retomar(chave)` / `processarPendentes()` | Conclui notas `pendente` (inclusive lote que ficou em processamento — `LoteEmProcessamentoError`) sem gerar outra chave |
+| `reemitir(chave, notaCorrigida)` | Rejeitada → mesma série e número, nova chave |
+| `consultar(chave)` / `status({ svc? })` | Situação da nota / do serviço |
+| `cancelar({ chave, protocolo, justificativa })` | Evento 110111 |
+| `cartaCorrecao({ chave, correcao })` | Evento 110110; a sequência (1–20) é a próxima após as guardadas em `storage` (tipo `correcoes`). Cada CC-e substitui as anteriores: mande o texto completo |
+| `inutilizar({ serie, numeroInicial, numeroFinal, justificativa })` | Faixa do modelo 55 |
+| `danfePdf(xml)` | DANFE A4 (canhoto, código de barras da chave, cálculo do imposto, transporte, itens em várias folhas, "SEM VALOR FISCAL" em homologação) |
+
+### Contingência SVC
+
+Quando a SEFAZ autorizadora está fora, a NF-e pode ser autorizada pela SEFAZ Virtual de Contingência da UF (SVC-AN, tpEmis 6, ou SVC-RS, tpEmis 7 — tabela em `SVC_UF`):
+
+- **Manual:** `nfe.emitir(nota, { svc: true, motivoContingencia: 'SEFAZ-SP fora do ar desde 10h' })` (a SVC só aceita notas enquanto estiver ativada para a UF).
+- **Automática** (`contingenciaAutomatica: true`): só quando é **certo** que a autorizadora não recebeu a nota (conexão recusada, DNS, TLS, 108/109). A chave online fica `descartada` (o número é reaproveitado na SVC); havendo dúvida (timeout), a nota fica `pendente` e nada é reemitido.
+
+Notas emitidas na SVC são consultadas na SVC (e, se lá não constarem, na autorizadora). Eventos (cancelamento, CC-e) vão para a autorizadora normal, que recebe as notas da SVC por sincronização.
+
+### Numeração e registro
+
+NF-e e NFC-e usam sequências separadas (`modelo` 55 e 65 em `ChaveSequencia`) e o registro aceita a mesma série/número nos dois modelos. `buracos({ ..., modelo: 55 })` lista os números da NF-e a inutilizar.
+
+### Webservices
+
+Tabela gerada por `node scripts/gerar-endpoints-nfe.mjs` a partir do sped-nfe (autorizadores próprios, SVRS, SVAN, SVC-AN e SVC-RS). Confira no Portal Nacional da NF-e antes de produção e corrija sem esperar nova versão com `endpoints: { SP: { producao: { servicos: { autorizacao: '...' }, svc: { ... } } } }`.
 
 ## Contingência offline
 
@@ -740,6 +867,7 @@ try {
 ```
 src/
   client/NfceClient.ts   fachada: emitir, consultar, cancelar, inutilizar, status, contingência
+  nfe/                   NF-e modelo 55: NfeClient, montarNfe, validarNotaNfe, endpoints (+ SVC), DANFE A4
   builder/               NfceBuilder (API fluente)
   validation/            regras de negócio pré-envio
   xml/                   chave de acesso, montagem do infNFe, assinatura
@@ -754,10 +882,10 @@ src/
   postgres/              PostgresRegistro, PostgresNumerador, criarTabelas (sem dependências)
   errors/                hierarquia de erros (retentavel, naoRecebido)
   util/dinheiro.ts       aritmética fiscal em centavos inteiros
-scripts/                 gerar-endpoints.mjs (atualiza a tabela de URLs)
+scripts/                 gerar-endpoints.mjs / gerar-endpoints-nfe.mjs (atualizam as tabelas de URLs)
 schemas/                 XSDs oficiais (origem em schemas/README.md)
 test/                    unitários, XSD, SEFAZ simulada, Postgres (PGlite) e cenários de falha
-examples/                exemplo de ponta a ponta
+examples/                exemplos de ponta a ponta (NFC-e e NF-e)
 ```
 
 ---
