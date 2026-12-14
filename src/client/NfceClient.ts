@@ -16,7 +16,7 @@ import {
 import { validarNota } from '../validation/index.js';
 import { NfceError, SefazError, ValidationError, CertificateError, CSTAT_INDISPONIVEL } from '../errors/index.js';
 import type { Storage } from '../storage/index.js';
-import { RegistroDuplicadoError, SITUACOES_A_RESOLVER, SITUACOES_SEM_NUMERO, type RegistroNota, type RegistroNotas } from '../registro/index.js';
+import { RegistroDuplicadoError, SITUACOES_A_RESOLVER, SITUACOES_SEM_NUMERO, modeloDaNota, type RegistroNota, type RegistroNotas } from '../registro/index.js';
 import type { Numerador } from '../numerador/index.js';
 import { gerarDanfceHtml, gerarDanfcePdf, type DanfceOpcoes } from '../danfce/index.js';
 
@@ -293,6 +293,9 @@ export class NfceClient {
     const cnpj = fmt.onlyDigits(notaOriginal.emitente.cnpj);
     if (opcoes.referencia && reg) {
       const existente = await reg.buscarPorReferencia(cnpj, this.ambiente, opcoes.referencia);
+      if (existente && modeloDaNota(existente) !== 65) {
+        throw new ValidationError(`A referência ${opcoes.referencia} já pertence à NF-e ${existente.chave}.`, ['referencia']);
+      }
       if (existente) return this.resultadoDoRegistro(existente);
     }
     const nota = await this.numerar(notaOriginal);
@@ -317,7 +320,7 @@ export class NfceClient {
     await this.config.storage?.salvar(o.tpEmis === 9 ? 'contingencia' : 'pendentes', chave, xml);
     const agora = agoraIso();
     await this.config.registro?.registrar({
-      chave, cnpj: fmt.onlyDigits(nota.emitente.cnpj), uf: this.config.uf, ambiente: this.ambiente, serie: nota.serie, numero: nota.numero,
+      chave, modelo: 65, cnpj: fmt.onlyDigits(nota.emitente.cnpj), uf: this.config.uf, ambiente: this.ambiente, serie: nota.serie, numero: nota.numero,
       tpEmis: o.tpEmis, situacao: o.tpEmis === 9 ? 'contingencia' : 'pendente', valor: o.valor, emitidaEm: o.dhEmi,
       referencia: o.referencia ?? null, chaveOriginal: o.chaveOriginal ?? null, tentativas: 0, criadaEm: agora, atualizadaEm: agora,
     });
@@ -502,11 +505,12 @@ export class NfceClient {
     const limite = opcoes.limite ?? 100;
     let chaves: string[];
     if (this.config.registro) {
-      chaves = (await this.config.registro.pendentes({ uf: this.config.uf, ambiente: this.ambiente, cnpj: opcoes.cnpj, limite })).map((n) => n.chave);
+      chaves = (await this.config.registro.pendentes({ uf: this.config.uf, ambiente: this.ambiente, cnpj: opcoes.cnpj, modelo: 65, limite }))
+        .map((n) => n.chave).filter((c) => c.slice(20, 22) === '65');
     } else {
       const prefixo = String(this.cUF);
       const candidatas = [...(await st.listar('contingencia')), ...(await st.listar('pendentes'))]
-        .filter((c) => c.startsWith(prefixo) && (!opcoes.cnpj || c.slice(6, 20) === opcoes.cnpj));
+        .filter((c) => c.startsWith(prefixo) && c.slice(20, 22) === '65' && (!opcoes.cnpj || c.slice(6, 20) === opcoes.cnpj));
       chaves = [];
       for (const c of candidatas) {
         if (chaves.length >= limite) break;
@@ -548,7 +552,7 @@ export class NfceClient {
     const pc = parseChave(chave);
     if (reg) {
       // O número pode já ter sido reaproveitado (reemissão anterior, contingência): nunca duas notas vivas no mesmo número.
-      const vivas = (await reg.buscarPorNumero(pc.cnpj, this.ambiente, pc.serie, pc.nNF)).filter((n) => n.chave !== chave && !SITUACOES_SEM_NUMERO.includes(n.situacao));
+      const vivas = (await reg.buscarPorNumero(pc.cnpj, this.ambiente, pc.serie, pc.nNF, 65)).filter((n) => n.chave !== chave && !SITUACOES_SEM_NUMERO.includes(n.situacao));
       if (vivas.length) throw new ValidationError(`O número ${pc.nNF} (série ${pc.serie}) já está ocupado pela nota ${vivas[0]!.chave} (${vivas[0]!.situacao}).`, ['chave']);
     }
     if (!r0) {
@@ -677,7 +681,7 @@ export class NfceClient {
     if (sucesso) {
       await this.config.storage?.salvar('inutilizacoes', inut.id, S.montarProcInut(assinado, r.xml));
       await this.config.registro?.registrarInutilizacao({
-        cnpj: fmt.onlyDigits(cnpj), ambiente: this.ambiente, serie: p.serie, inicio: p.numeroInicial, fim: p.numeroFinal ?? p.numeroInicial, protocolo: r.nProt ?? null,
+        cnpj: fmt.onlyDigits(cnpj), modelo: 65, ambiente: this.ambiente, serie: p.serie, inicio: p.numeroInicial, fim: p.numeroFinal ?? p.numeroInicial, protocolo: r.nProt ?? null,
       });
     }
     return { sucesso, cStat: r.cStat, xMotivo: r.xMotivo, protocolo: r.nProt, xml: r.xml };
@@ -822,7 +826,7 @@ export class Contingencia {
     await st.salvar('contingencia', p.chave, p.xmlAssinado);
     const agora = agoraIso();
     await reg?.registrar({
-      chave: p.chave, cnpj: fmt.onlyDigits(n.emitente.cnpj), uf: this.client.config.uf, ambiente: this.client.ambiente, serie: n.serie,
+      chave: p.chave, modelo: 65, cnpj: fmt.onlyDigits(n.emitente.cnpj), uf: this.client.config.uf, ambiente: this.client.ambiente, serie: n.serie,
       numero: n.numero, tpEmis: 9, situacao: 'contingencia', valor: p.totais.vNF, emitidaEm: p.dhEmi, referencia: opcoes.referencia ?? null,
       chaveOriginal: o?.chave ?? null, tentativas: 0, criadaEm: agora, atualizadaEm: agora,
     });
@@ -861,7 +865,7 @@ export class Contingencia {
     await st.salvar('contingencia', p.chave, p.xmlAssinado);
     const agora = agoraIso();
     await reg?.registrar({
-      chave: p.chave, cnpj: fmt.onlyDigits(n.emitente.cnpj), uf: c.config.uf, ambiente: c.ambiente, serie: n.serie, numero: n.numero,
+      chave: p.chave, modelo: 65, cnpj: fmt.onlyDigits(n.emitente.cnpj), uf: c.config.uf, ambiente: c.ambiente, serie: n.serie, numero: n.numero,
       tpEmis: 4, situacao: 'contingencia', valor: p.totais.vNF, emitidaEm: p.dhEmi, referencia: opcoes.referencia ?? null,
       tentativas: 0, criadaEm: agora, atualizadaEm: agora,
     });
@@ -891,7 +895,7 @@ export class Contingencia {
   }
 
   /** Chaves de NFC-e em contingência ainda não transmitidas. */
-  pendentes(): Promise<string[]> { return this.storage.listar('contingencia'); }
+  async pendentes(): Promise<string[]> { return (await this.storage.listar('contingencia')).filter((c) => c.slice(20, 22) === '65'); }
 
   /** Transmite as notas pendentes e de contingência. Equivale a `client.processarPendentes()`. */
   transmitirPendentes(opcoes: { limite?: number; cnpj?: string } = {}): Promise<ResultadoEmissao[]> {

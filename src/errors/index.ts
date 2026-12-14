@@ -65,3 +65,15 @@ export class CertificateError extends NfceError {
     super(message, 'CERTIFICATE');
   }
 }
+
+/**
+ * A SEFAZ recebeu o lote (NF-e assíncrona) mas ainda não o processou (cStat 105). A nota fica pendente:
+ * conclua com `retomar(chave)` / `processarPendentes()`, que consultam pela chave.
+ */
+export class LoteEmProcessamentoError extends NfceError {
+  override readonly retentavel = true;
+  override readonly naoRecebido = false;
+  constructor(message: string, public readonly recibo?: string) {
+    super(message, 'LOTE_EM_PROCESSAMENTO');
+  }
+}

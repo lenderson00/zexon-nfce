@@ -6,7 +6,7 @@ import type { Ambiente } from '../types.js';
 import { NfceError } from '../errors/index.js';
 import { idSequencia, type ChaveSequencia, type Numerador } from '../numerador/index.js';
 import {
-  MemoryRegistro, type AtualizacaoRegistro, type FiltroPendentes, type Inutilizacao, type RegistroNota, type RegistroNotas,
+  MemoryRegistro, type AtualizacaoRegistro, type FiltroPendentes, type ModeloDocumento, type Inutilizacao, type RegistroNota, type RegistroNotas,
 } from './index.js';
 
 const espera = (ms: number) => new Promise((r) => setTimeout(r, ms));
@@ -91,9 +91,9 @@ export class FileRegistro implements RegistroNotas {
   registrarInutilizacao(i: Inutilizacao) { return this.alterar((r) => r.registrarInutilizacao(i)); }
   async buscar(chave: string) { return (await this.ler()).buscar(chave); }
   async buscarPorReferencia(cnpj: string, ambiente: Ambiente, referencia: string) { return (await this.ler()).buscarPorReferencia(cnpj, ambiente, referencia); }
-  async buscarPorNumero(cnpj: string, ambiente: Ambiente, serie: number, numero: number) { return (await this.ler()).buscarPorNumero(cnpj, ambiente, serie, numero); }
+  async buscarPorNumero(cnpj: string, ambiente: Ambiente, serie: number, numero: number, modelo?: ModeloDocumento) { return (await this.ler()).buscarPorNumero(cnpj, ambiente, serie, numero, modelo); }
   async pendentes(f?: FiltroPendentes) { return (await this.ler()).pendentes(f); }
-  async buracos(p: { cnpj: string; ambiente: Ambiente; serie: number; de?: number; ate: number }) { return (await this.ler()).buracos(p); }
+  async buracos(p: { cnpj: string; ambiente: Ambiente; serie: number; de?: number; ate: number; modelo?: ModeloDocumento }) { return (await this.ler()).buracos(p); }
   async todas() { return (await this.ler()).todas(); }
 }
 

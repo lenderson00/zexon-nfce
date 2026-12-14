@@ -8,6 +8,15 @@ import { parseChave } from '../xml/chave.js';
 
 export const TIPO_CANCELAMENTO = '110111';
 export const TIPO_CANCELAMENTO_SUBSTITUICAO = '110112';
+/** Carta de Correção Eletrônica (CC-e) — só NF-e. */
+export const TIPO_CARTA_CORRECAO = '110110';
+
+/** Condição de uso da CC-e: texto fixo exigido pelo leiaute (e110110_v1.00.xsd), na forma sem acentos. */
+export const CONDICAO_USO_CCE =
+  'A Carta de Correcao e disciplinada pelo paragrafo 1o-A do art. 7o do Convenio S/N, de 15 de dezembro de 1970 e pode ser utilizada para ' +
+  'regularizacao de erro ocorrido na emissao de documento fiscal, desde que o erro nao esteja relacionado com: I - as variaveis que determinam ' +
+  'o valor do imposto tais como: base de calculo, aliquota, diferenca de preco, quantidade, valor da operacao ou da prestacao; II - a correcao ' +
+  'de dados cadastrais que implique mudanca do remetente ou do destinatario; III - a data de emissao ou de saida.';
 /** EPEC — Evento Prévio de Emissão em Contingência da NFC-e (NT 2014.003; só SP). */
 export const TIPO_EPEC = '110140';
 
@@ -48,6 +57,13 @@ function checkJust(j: string, campo = 'justificativa'): string {
 
 export function detalheCancelamento(protocolo: string, justificativa: string): string {
   return `<descEvento>Cancelamento</descEvento><nProt>${esc(protocolo)}</nProt><xJust>${esc(checkJust(justificativa))}</xJust>`;
+}
+
+/** `<detEvento>` da CC-e (110110). A correção tem de 15 a 1000 caracteres e substitui as anteriores. */
+export function detalheCartaCorrecao(correcao: string): string {
+  const t = sanitizeText(correcao);
+  if (t.length < 15 || t.length > 1000) throw new ValidationError('A correção deve ter entre 15 e 1000 caracteres.', ['correcao']);
+  return `<descEvento>Carta de Correcao</descEvento><xCorrecao>${esc(t)}</xCorrecao><xCondUso>${CONDICAO_USO_CCE}</xCondUso>`;
 }
 
 export function detalheCancelamentoSubstituicao(p: { cOrgaoAutor: number; protocolo: string; justificativa: string; chaveSubstituta: string; verAplic?: string }): string {
@@ -117,16 +133,19 @@ export interface InutParams {
   numeroInicial: number;
   numeroFinal: number;
   justificativa: string;
+  /** 65 = NFC-e (padrão), 55 = NF-e. */
+  modelo?: 55 | 65;
 }
 
 export function montarInutilizacao(p: InutParams): { xml: string; id: string } {
   if (p.numeroFinal < p.numeroInicial) throw new ValidationError('Numeração final menor que a inicial.', ['numeroFinal']);
   const just = checkJust(p.justificativa);
   const ano = fmt.pad(p.ano % 100, 2);
-  const id = `ID${fmt.pad(p.cUF, 2)}${ano}${fmt.pad(fmt.onlyDigits(p.cnpj), 14)}65${fmt.pad(p.serie, 3)}${fmt.pad(p.numeroInicial, 9)}${fmt.pad(p.numeroFinal, 9)}`;
+  const mod = p.modelo ?? 65;
+  const id = `ID${fmt.pad(p.cUF, 2)}${ano}${fmt.pad(fmt.onlyDigits(p.cnpj), 14)}${mod}${fmt.pad(p.serie, 3)}${fmt.pad(p.numeroInicial, 9)}${fmt.pad(p.numeroFinal, 9)}`;
   const xml =
     `<inutNFe versao="4.00" xmlns="${NFE_NS}"><infInut Id="${id}"><tpAmb>${p.ambiente === 'producao' ? 1 : 2}</tpAmb><xServ>INUTILIZAR</xServ>` +
-    `<cUF>${p.cUF}</cUF><ano>${ano}</ano><CNPJ>${fmt.pad(fmt.onlyDigits(p.cnpj), 14)}</CNPJ><mod>65</mod><serie>${p.serie}</serie>` +
+    `<cUF>${p.cUF}</cUF><ano>${ano}</ano><CNPJ>${fmt.pad(fmt.onlyDigits(p.cnpj), 14)}</CNPJ><mod>${mod}</mod><serie>${p.serie}</serie>` +
     `<nNFIni>${p.numeroInicial}</nNFIni><nNFFin>${p.numeroFinal}</nNFFin><xJust>${esc(just)}</xJust></infInut></inutNFe>`;
   return { xml, id };
 }

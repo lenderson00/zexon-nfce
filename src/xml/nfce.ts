@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // Copyright (C) 2026 Lenderson Macedo — licença comercial disponível (ver COPYRIGHT.md).
 import { createHash } from 'node:crypto';
-import type { Ambiente, IcmsItem, Item, NotaNfce, PisCofins, Pagamento, Totais } from '../types.js';
+import type { Ambiente, Emitente, IcmsItem, Item, NotaNfce, PisCofins, Pagamento, ResponsavelTecnico, Totais } from '../types.js';
 import { TPAG } from '../types.js';
 import { UF_CODIGO, gerarCNF, montarChave } from './chave.js';
 import { dhFormat, fmt, group, sanitizeText, tag } from '../util/xml.js';
@@ -39,13 +39,13 @@ export interface NfceMontada {
 }
 
 /** Acumuladores em centavos inteiros. */
-interface Soma { vProd: number; vDesc: number; vFrete: number; vSeg: number; vOutro: number; vBC: number; vICMS: number; vPIS: number; vCOFINS: number; vTotTrib: number }
+export interface Soma { vProd: number; vDesc: number; vFrete: number; vSeg: number; vOutro: number; vBC: number; vICMS: number; vPIS: number; vCOFINS: number; vTotTrib: number }
 
 const C = reaisParaCentavos;
 const X = centavosParaXml;
 
 /** Grupo de ICMS do item. `baseItem` em centavos; acumula vBC/vICMS (centavos) em `t`. */
-function icmsXml(i: IcmsItem, baseItem: number, t: Soma): string {
+export function icmsXml(i: IcmsItem, baseItem: number, t: Soma): string {
   const o = tag('orig', i.origem);
   const cred = (al: number, valor?: number) => (valor !== undefined ? C(valor) : aplicarAliquota(baseItem, al));
   if ('csosn' in i) {
@@ -113,7 +113,7 @@ function icmsXml(i: IcmsItem, baseItem: number, t: Soma): string {
 }
 
 /** PIS/COFINS do item; `base` em centavos; acumula em `t`. */
-function pisCofinsXml(kind: 'PIS' | 'COFINS', p: PisCofins | undefined, base: number, t: Soma): string {
+export function pisCofinsXml(kind: 'PIS' | 'COFINS', p: PisCofins | undefined, base: number, t: Soma): string {
   const pct = kind === 'PIS' ? 'pPIS' : 'pCOFINS';
   const v = kind === 'PIS' ? 'vPIS' : 'vCOFINS';
   const add = (x: number) => { if (kind === 'PIS') t.vPIS += x; else t.vCOFINS += x; };
@@ -134,8 +134,8 @@ function pisCofinsXml(kind: 'PIS' | 'COFINS', p: PisCofins | undefined, base: nu
   return group(kind, group(`${kind}Outr`, [tag('CST', cst), tag('vBC', X(bc)), tag(pct, fmt.dec(al, 4)), tag(v, X(val))]));
 }
 
-/** `troco` em centavos. */
-function pagXml(pags: Pagamento[], troco: number): string {
+/** `troco` em centavos. `extras` (NF-e): indPag por pagamento. */
+export function pagXml(pags: Array<Pagamento & { aPrazo?: boolean }>, troco: number): string {
   const det = pags.map((p) => {
     const t = TPAG[p.tipo as keyof typeof TPAG] ?? p.tipo;
     const isCard = ['03', '04'].includes(t);
@@ -146,9 +146,34 @@ function pagXml(pags: Pagamento[], troco: number): string {
         ? [tag('tpIntegra', 1), tag('CNPJ', c.cnpjCredenciadora), tag('tBand', c.bandeira), tag('cAut', c.autorizacao)]
         : [tag('tpIntegra', 2)]);
     }
-    return group('detPag', [tag('tPag', t), t === '99' ? tag('xPag', sanitizeText(p.descricao ?? 'Outros')) : '', tag('vPag', X(C(p.valor))), card]);
+    return group('detPag', [p.aPrazo !== undefined ? tag('indPag', p.aPrazo ? 1 : 0) : '', tag('tPag', t), t === '99' ? tag('xPag', sanitizeText(p.descricao ?? 'Outros')) : '', tag('vPag', X(C(p.valor))), card]);
   });
   return group('pag', [...det, troco > 0 ? tag('vTroco', X(troco)) : '']);
+}
+
+/** Grupo `<emit>`. */
+export function emitXml(e: Emitente): string {
+  const en = e.endereco;
+  return group('emit', [
+    tag('CNPJ', fmt.onlyDigits(e.cnpj)), tag('xNome', sanitizeText(e.razaoSocial)), tag('xFant', e.nomeFantasia && sanitizeText(e.nomeFantasia)),
+    group('enderEmit', [
+      tag('xLgr', sanitizeText(en.logradouro)), tag('nro', en.numero), tag('xCpl', en.complemento), tag('xBairro', sanitizeText(en.bairro)),
+      tag('cMun', en.codigoMunicipio), tag('xMun', sanitizeText(en.municipio)), tag('UF', en.uf), tag('CEP', fmt.onlyDigits(en.cep)),
+      tag('cPais', 1058), tag('xPais', 'BRASIL'), tag('fone', en.fone && fmt.onlyDigits(en.fone)),
+    ]),
+    tag('IE', fmt.onlyDigits(e.inscricaoEstadual)), tag('IM', e.inscricaoMunicipal), tag('CNAE', e.cnae), tag('CRT', e.regimeTributario),
+  ]);
+}
+
+/** Grupo `<infRespTec>` (com hashCSRT quando houver CSRT). */
+export function infRespTecXml(rt: ResponsavelTecnico | undefined, chave: string): string {
+  return rt
+    ? group('infRespTec', [
+        tag('CNPJ', fmt.onlyDigits(rt.cnpj)), tag('xContato', sanitizeText(rt.contato)), tag('email', rt.email), tag('fone', fmt.onlyDigits(rt.fone)),
+        rt.csrt ? tag('idCSRT', rt.csrt.id) : '',
+        rt.csrt ? tag('hashCSRT', createHash('sha1').update(rt.csrt.token + chave).digest('base64')) : '',
+      ])
+    : '';
 }
 
 /** Monta o XML (sem assinatura/QR) de uma NFC-e. A validação de negócio fica em `validarNota`. */
@@ -246,16 +271,7 @@ export function montarNfce(nota: NotaNfce, ctx: BuildContext): NfceMontada {
     ctx.tpEmis !== 1 ? tag('xJust', sanitizeText(ctx.xJust ?? (ctx.tpEmis === 4 ? 'Contingencia EPEC por indisponibilidade do ambiente de autorizacao' : 'Contingencia off-line por indisponibilidade de comunicacao'))) : '',
   ]);
 
-  const en = e.endereco;
-  const emit = group('emit', [
-    tag('CNPJ', fmt.onlyDigits(e.cnpj)), tag('xNome', sanitizeText(e.razaoSocial)), tag('xFant', e.nomeFantasia && sanitizeText(e.nomeFantasia)),
-    group('enderEmit', [
-      tag('xLgr', sanitizeText(en.logradouro)), tag('nro', en.numero), tag('xCpl', en.complemento), tag('xBairro', sanitizeText(en.bairro)),
-      tag('cMun', en.codigoMunicipio), tag('xMun', sanitizeText(en.municipio)), tag('UF', en.uf), tag('CEP', fmt.onlyDigits(en.cep)),
-      tag('cPais', 1058), tag('xPais', 'BRASIL'), tag('fone', en.fone && fmt.onlyDigits(en.fone)),
-    ]),
-    tag('IE', fmt.onlyDigits(e.inscricaoEstadual)), tag('IM', e.inscricaoMunicipal), tag('CNAE', e.cnae), tag('CRT', e.regimeTributario),
-  ]);
+  const emit = emitXml(e);
 
   const c = nota.consumidor;
   let dest = '';
@@ -284,14 +300,7 @@ export function montarNfce(nota: NotaNfce, ctx: BuildContext): NfceMontada {
     t.vTotTrib ? tag('vTotTrib', X(t.vTotTrib)) : '',
   ]) + (temIbsCbs ? totalIbsCbsXml(rtc) + tag('vNFTot', X(rtc.vNFTot)) : ''));
 
-  const rt = nota.responsavelTecnico;
-  const infRespTec = rt
-    ? group('infRespTec', [
-        tag('CNPJ', fmt.onlyDigits(rt.cnpj)), tag('xContato', sanitizeText(rt.contato)), tag('email', rt.email), tag('fone', fmt.onlyDigits(rt.fone)),
-        rt.csrt ? tag('idCSRT', rt.csrt.id) : '',
-        rt.csrt ? tag('hashCSRT', createHash('sha1').update(rt.csrt.token + chave).digest('base64')) : '',
-      ])
-    : '';
+  const infRespTec = infRespTecXml(nota.responsavelTecnico, chave);
 
   const infNFe = group(
     'infNFe',

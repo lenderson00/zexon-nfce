@@ -8,12 +8,13 @@ export interface ChaveSequencia {
   /** CNPJ do estabelecimento emitente (14 dígitos). */
   cnpj: string;
   ambiente: Ambiente;
-  modelo: 65;
+  /** 55 = NF-e, 65 = NFC-e. */
+  modelo: 55 | 65;
   serie: number;
 }
 
 /**
- * Fornece o próximo número da NFC-e. Deve ser atômico: chamadas simultâneas nunca recebem o mesmo número.
+ * Fornece o próximo número da nota (NF-e ou NFC-e). Deve ser atômico: chamadas simultâneas nunca recebem o mesmo número.
  * Use `PostgresNumerador` / `MemoryNumerador` ou implemente para o seu banco.
  */
 export interface Numerador {
