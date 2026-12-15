@@ -1,5 +1,5 @@
 {
-  "name": "@zexon/nfce",
+  "name": "@zexon/nf",
   "version": "0.7.0",
   "description": "Biblioteca e CLI (com Skill para IAs) para NFC-e (modelo 65) e NF-e (modelo 55): emissão, consulta, cancelamento, carta de correção, inutilização, contingência (offline/EPEC/SVC), DANFCE e DANFE.",
   "license": "AGPL-3.0-only",

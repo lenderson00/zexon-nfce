@@ -1,12 +1,12 @@
 # Zexon.nf
 
 [![CI](https://github.com/lenderson00/Zexon.nf/actions/workflows/ci.yml/badge.svg)](https://github.com/lenderson00/Zexon.nf/actions/workflows/ci.yml)
-[![npm](https://img.shields.io/npm/v/@zexon/nfce)](https://www.npmjs.com/package/@zexon/nfce)
+[![npm](https://img.shields.io/npm/v/@zexon/nf)](https://www.npmjs.com/package/@zexon/nf)
 [![Licença: AGPL-3.0 ou comercial](https://img.shields.io/badge/licen%C3%A7a-AGPL--3.0%20%7C%20comercial-blue)](COPYRIGHT.md)
-[![Node](https://img.shields.io/node/v/@zexon/nfce)](package.json)
+[![Node](https://img.shields.io/node/v/@zexon/nf)](package.json)
 [![PRs bem-vindos](https://img.shields.io/badge/PRs-bem--vindos-brightgreen)](CONTRIBUTING.md)
 
-Projeto de código aberto para documentos fiscais eletrônicos no Brasil, publicado no npm como **`@zexon/nfce`**.
+Projeto de código aberto para documentos fiscais eletrônicos no Brasil, publicado no npm como **`@zexon/nf`**.
 
 
 Biblioteca TypeScript/Node.js para operar a **NFC-e — Nota Fiscal de Consumidor Eletrônica (modelo 65, leiaute 4.00)** no dia a dia do varejo: emitir, consultar, cancelar, inutilizar, trabalhar em contingência offline e imprimir o DANFCE.
@@ -84,6 +84,7 @@ if (r.status === 'autorizada') await imprimir(await nfce.danfcePdf(r.xmlAutoriza
 
 ## Mudanças na v0.7
 
+- **Pacote renomeado para `@zexon/nf`** (antes `@zexon/nfce`), acompanhando o novo nome do projeto, Zexon.nf. Troque a dependência e os imports; a API e o comando `nfce` não mudam. O `@zexon/nfce` fica marcado como obsoleto no npm.
 - **NF-e (modelo 55)** no mesmo pacote: `NfeClient`, `montarNfe`, `validarNotaNfe`, `gerarDanfePdf` (DANFE A4) e tabela de webservices da NF-e das 27 UFs, com SVC-AN/SVC-RS. Ver [NF-e (modelo 55)](#nf-e-modelo-55).
 - **Registro e numeração por modelo.** NF-e e NFC-e com a mesma série e número agora convivem. `RegistroNota.modelo`, `FiltroPendentes.modelo`, `Inutilizacao.modelo` e o 5º parâmetro de `buscarPorNumero` (padrão 65). `ChaveSequencia.modelo` aceita 55.
   - **Postgres:** rode `criarTabelas()` de novo (migração idempotente: coluna `modelo` em `nfce_nota` e `nfce_inutilizacao`, índice único do número passa a incluir o modelo).
@@ -94,7 +95,7 @@ if (r.status === 'autorizada') await imprimir(await nfce.danfcePdf(r.xmlAutoriza
 
 ## Mudanças na v0.6
 
-- **CLI `nfce`** (`npx @zexon/nfce ...`), feita para IAs e scripts: saída sempre em JSON, códigos de saída estáveis, erros por campo com sugestão, homologação por padrão e `--producao` obrigatório para emitir com valor fiscal. Ver [CLI e IAs](#cli-e-ias-nfce-skill).
+- **CLI `nfce`** (`npx @zexon/nf ...`), feita para IAs e scripts: saída sempre em JSON, códigos de saída estáveis, erros por campo com sugestão, homologação por padrão e `--producao` obrigatório para emitir com valor fiscal. Ver [CLI e IAs](#cli-e-ias-nfce-skill).
 - **Skill** (`skills/nfce`, instalável com `nfce skill instalar`) e **JSON Schemas** do arquivo da venda e do config (`schemas/cli/`).
 - `FileRegistro` e `FileNumerador`: registro e numeração em arquivo, seguros para chamadas paralelas (usados pela CLI).
 - `ValidationError.detalhes`: um `{ campo, mensagem }` por problema.
@@ -144,10 +145,10 @@ Correções a partir de uma revisão da v0.3. Atenção às mudanças de comport
 ## Instalação
 
 ```bash
-npm install @zexon/nfce
+npm install @zexon/nf
 ```
 
-> Até a 0.4.0 o pacote se chamava `zexon-nfce` (não publicado no npm). A API é a mesma: basta trocar o import para `@zexon/nfce`.
+> Desde a 0.7.0 o pacote se chama **`@zexon/nf`**. Antes era `@zexon/nfce` (até a 0.6) e, até a 0.4.0, `zexon-nfce`. A API é a mesma: basta trocar o import. O comando da CLI continua `nfce`.
 
 Requisitos: Node.js 20+, certificado digital **A1** do emitente e **CSC** (se usar QR Code v2), obtido no portal da SEFAZ da sua UF.
 
@@ -168,14 +169,14 @@ A CLI emite **direto na SEFAZ** com o certificado A1 da máquina (modo local). F
 | 5 | uso incorreto (ex.: produção sem `--producao`) |
 
 ```bash
-npx @zexon/nfce init --uf SP --cnpj 11222333000181 --razao-social "MINHA LOJA LTDA" --ie 110042490114 --crt 1 \
+npx @zexon/nf init --uf SP --cnpj 11222333000181 --razao-social "MINHA LOJA LTDA" --ie 110042490114 --crt 1 \
   --certificado ./certificado.pfx --csc-id 1          # cria nfce.config.json (sem segredos)
 export NFCE_CERT_SENHA=...  NFCE_CSC=...              # segredos só no ambiente
-npx @zexon/nfce doctor                                # certificado, CSC, endpoints, SEFAZ
-npx @zexon/nfce exemplo pix > venda-123.json          # modelo; o formato completo: nfce schema nota
-npx @zexon/nfce validar venda-123.json                # sem rede, sem certificado
-npx @zexon/nfce emitir venda-123.json --referencia 123   # mesma referência = mesma nota, nunca duas
-npx @zexon/nfce pendentes --processar                 # agende: transmite contingência e pendentes
+npx @zexon/nf doctor                                # certificado, CSC, endpoints, SEFAZ
+npx @zexon/nf exemplo pix > venda-123.json          # modelo; o formato completo: nfce schema nota
+npx @zexon/nf validar venda-123.json                # sem rede, sem certificado
+npx @zexon/nf emitir venda-123.json --referencia 123   # mesma referência = mesma nota, nunca duas
+npx @zexon/nf pendentes --processar                 # agende: transmite contingência e pendentes
 ```
 
 Outros comandos: `previa`, `contingencia offline|epec`, `consultar`, `status`, `cancelar`, `substituir`, `inutilizar`,
@@ -186,7 +187,7 @@ Outros comandos: `previa`, `contingencia offline|epec`, `consultar`, `status`, `
 - **Estado local** em `.nfce/` (XMLs, registro, numeração e DANFCE em PDF), com `.gitignore` próprio.
 - **Segurança:** a senha do certificado e o CSC vêm de variáveis de ambiente (o config guarda só o *nome* da variável) e
   nunca aparecem na saída. Com `"ambiente": "producao"` no config, cada envio exige `--producao`.
-- **Skill:** `npx @zexon/nfce skill instalar` copia [`skills/nfce`](skills/nfce/SKILL.md) para `.claude/skills/`,
+- **Skill:** `npx @zexon/nf skill instalar` copia [`skills/nfce`](skills/nfce/SKILL.md) para `.claude/skills/`,
   com o fluxo, as regras de segurança e referências (formato da venda, tributação, rejeições, contingência, cancelamento).
 - **MCP:** não incluído na lib. Agentes com terminal usam a CLI + Skill; um MCP remoto (com o certificado no servidor) está previsto como serviço da API.
 
@@ -194,7 +195,7 @@ Outros comandos: `previa`, `contingencia offline|epec`, `consultar`, `status`, `
 
 ```ts
 import { readFileSync } from 'node:fs';
-import { NfceClient, NfceBuilder, S3Storage } from '@zexon/nfce';
+import { NfceClient, NfceBuilder, S3Storage } from '@zexon/nf';
 
 const nfce = new NfceClient({
   uf: 'SP',
@@ -399,7 +400,7 @@ O `NfeClient` usa a mesma base da NFC-e (assinatura, SOAP, `storage`, `registro`
 
 ```ts
 import { readFileSync } from 'node:fs';
-import { NfeClient, FileStorage, FileRegistro, FileNumerador, type NotaNfe } from '@zexon/nfce';
+import { NfeClient, FileStorage, FileRegistro, FileNumerador, type NotaNfe } from '@zexon/nf';
 
 const nfe = new NfeClient({
   uf: 'SP',
@@ -581,7 +582,7 @@ const html = await nfce.danfceHtml(r.xmlAutorizado!);          // inclui QR Code
 | `MemoryStorage` | testes |
 
 ```ts
-import { S3Storage, FileStorage } from '@zexon/nfce';
+import { S3Storage, FileStorage } from '@zexon/nf';
 
 new NfceClient({ /* ... */ storage: new S3Storage({ bucket: 'minha-empresa-nfce' }) });
 new NfceClient({ /* ... */ storage: new FileStorage('./nfce-data') });
@@ -644,7 +645,7 @@ Três peças independentes e opcionais, cada uma uma interface:
 
 ```ts
 import { Pool } from 'pg';
-import { NfceClient, S3Storage, PostgresRegistro, PostgresNumerador, criarTabelas } from '@zexon/nfce';
+import { NfceClient, S3Storage, PostgresRegistro, PostgresNumerador, criarTabelas } from '@zexon/nf';
 
 const pool = new Pool({ connectionString: process.env.DATABASE_URL });
 await criarTabelas(pool);               // idempotente; ou use sqlMigracao() na sua ferramenta de migração
@@ -817,7 +818,7 @@ Passo a passo:
 3. Informe a cadeia:
 
 ```ts
-import { carregarCadeiaIcpBrasil } from '@zexon/nfce';
+import { carregarCadeiaIcpBrasil } from '@zexon/nf';
 
 new NfceClient({
   // ...

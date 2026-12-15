@@ -1,6 +1,6 @@
 import { defineConfig } from 'tsup';
 
-const aviso = '/*! @zexon/nfce | (C) 2026 Lenderson Macedo | AGPL-3.0-only ou licença comercial (ver COPYRIGHT.md) */';
+const aviso = '/*! @zexon/nf | (C) 2026 Lenderson Macedo | AGPL-3.0-only ou licença comercial (ver COPYRIGHT.md) */';
 
 export default defineConfig([
   {
