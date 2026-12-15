@@ -1,6 +1,6 @@
 ---
 name: nfce
-description: Emite e opera NFC-e (nota fiscal de consumidor eletrônica, modelo 65) pela CLI `nfce` do pacote @zexon/nfce — montar o arquivo da venda, validar, emitir, contingência (offline/EPEC), consultar, cancelar, inutilizar e gerar o DANFCE. Use quando o usuário pedir para emitir nota fiscal de consumidor, "cupom fiscal", NFC-e, CPF na nota, cancelar ou consultar uma NFC-e.
+description: Emite e opera NFC-e (nota fiscal de consumidor eletrônica, modelo 65) pela CLI `nfce` do pacote @zexon/nf — montar o arquivo da venda, validar, emitir, contingência (offline/EPEC), consultar, cancelar, inutilizar e gerar o DANFCE. Use quando o usuário pedir para emitir nota fiscal de consumidor, "cupom fiscal", NFC-e, CPF na nota, cancelar ou consultar uma NFC-e.
 ---
 
 # NFC-e com a CLI `nfce`
@@ -17,7 +17,7 @@ passo pelo **código de saída** e pelo campo `proximoPasso`.
 | 4 | configuração/certificado | rodar `nfce doctor` e mostrar ao usuário o que falta |
 | 5 | uso incorreto | ler `mensagem` (ex.: produção sem `--producao`) |
 
-Execute com `npx @zexon/nfce <comando>` (ou `nfce <comando>` se instalado).
+Execute com `npx @zexon/nf <comando>` (ou `nfce <comando>` se instalado).
 
 ## Regras de segurança (obrigatórias)
 

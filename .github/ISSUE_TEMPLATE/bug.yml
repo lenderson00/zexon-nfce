@@ -7,7 +7,7 @@ body:
       value: "**Não cole** certificado, senha, CSC ou XML com dados reais. Anonimize documentos, nomes e endereços."
   - type: input
     id: versao
-    attributes: { label: Versão do @zexon/nfce, placeholder: "0.7.0" }
+    attributes: { label: Versão do @zexon/nf, placeholder: "0.7.0" }
     validations: { required: true }
   - type: dropdown
     id: modelo
