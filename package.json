@@ -58,7 +58,7 @@
   "dependencies": {
     "ajv": "^8.20.0",
     "fast-xml-parser": "^5.2.0",
-    "node-forge": "^1.3.1",
+    "node-forge": "^1.4.4",
     "pdfkit": "^0.17.0",
     "qrcode": "^1.5.4",
     "xml-crypto": "^6.1.2"
